@@ -5310,3 +5310,9 @@ onInternet=yes, even with no listener. A listening socket saw no HTTP
 request. Restoring LG's URL returned onInternet=no on the isolated LAN.
 The dashboard reads the wired result from webOS. The observation does
 not establish the internal reason or confirm AirPlay, IPv6 or Wi-Fi.
+
+On a cold boot, LG's Ethernet disconnect and reconnect banners appeared
+about three seconds apart during ConnMan restart. The first AirPlay launch
+raised a blank network setup prompt 33 ms before the service received
+connected status and 44 ms before locale initialization. Its getStatus
+method can start the dynamic service without opening the app.

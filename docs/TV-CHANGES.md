@@ -397,6 +397,11 @@ restarts ConnMan, briefly interrupting networking. Stopping Glasshouse
 leaves the current mode in effect until reboot. Select **LG check** before
 uninstalling. For manual recovery remove the marker and fully reboot.
 At startup Glasshouse reapplies a saved selection if the override is absent.
+Before that restart it schedules notification/enable with an independent
+eight-second systemd timer, then calls notification/disable. Other toast
+banners during the Ethernet cycle can also be lost. Dashboard mode changes
+skip this step. With simulation enabled, Glasshouse calls airplay.service/getStatus
+at startup to initialize AirPlay before its first foreground launch.
 
 On TVs with iptables the custom and simulated checks save the mode and any chosen URL in
 `/var/lib/tvweb/local-connectivity.enabled`. Glasshouse listens on the TV's

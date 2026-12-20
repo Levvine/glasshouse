@@ -28,6 +28,17 @@ vm.runInNewContext(fs.readFileSync(__dirname + '/../server/lib/connman-loopback.
     if (name === 'util') return require('util');
     assert.strictEqual(name, 'child_process');
     return { execFile: function (cmd, args, opts, cb) {
+      if (cmd === '/usr/bin/systemd-run') {
+        assert(args.includes('--on-active=8s'));
+        assert(args.includes('luna://com.webos.notification/enable'));
+        calls.push('restore timer');
+        return cb(fail ? Error('timer unavailable') : null);
+      }
+      if (cmd === '/usr/bin/luna-send') {
+        assert(args.includes('luna://com.webos.notification/disable'));
+        calls.push('mute');
+        return cb(null);
+      }
       assert.strictEqual(cmd, '/bin/systemctl');
       calls.push(args.join(' '));
       if (fail && args[0] === 'restart') { fail = false; return cb(Error('restart failed')); }
@@ -52,12 +63,13 @@ vm.runInNewContext(fs.readFileSync(__dirname + '/../server/lib/connman-loopback.
   assert(files[drop].includes('BindReadOnlyPaths='));
   assert(mode.enabled());
   await mode.apply(true);
-  assert.deepStrictEqual(calls, ['daemon-reload', 'restart connman.service']);
+  assert.deepStrictEqual(calls, ['daemon-reload', 'restore timer', 'mute', 'restart connman.service']);
   await mode.apply(false);
   assert(!mode.enabled() && !mode.active() && !(copy in files));
   fail = true;
   await assert.rejects(mode.apply(true), /restart failed/);
   assert(!mode.enabled() && !mode.active());
-  assert.strictEqual(calls.length, 8);
+  assert.strictEqual(calls.length, 11);
+  assert.strictEqual(calls.filter(function (x) { return x === 'mute'; }).length, 1);
   console.log('ConnMan loopback tests passed');
 })().catch(function (err) { console.error(err); process.exitCode = 1; });

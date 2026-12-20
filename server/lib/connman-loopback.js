@@ -49,9 +49,25 @@ function change(on) {
     write(drop, directive);
   } else if (installed()) fs.unlinkSync(drop);
 }
-function restart() {
+// LG's startup script cycles eth0. Arm an independent restore before
+// suppressing banners so even a Glasshouse crash cannot strand the mute.
+function quietBoot(run) {
+  var send = '/usr/bin/luna-send';
+  var uri = 'luna://com.webos.notification/';
+  return run('/usr/bin/systemd-run', [
+    '--on-active=8s', '--timer-property=AccuracySec=100ms',
+    send, '-n', '1', uri + 'enable', '{}'
+  ], { timeout: 2000 }).then(function () {
+    return run(send, ['-n', '1', uri + 'disable', '{}'], { timeout: 1500 });
+  }).catch(function () {
+    // Continue normal boot with banners when the timer is unavailable.
+  });
+}
+function restart(quiet) {
   var run = require('util').promisify(require('child_process').execFile);
   return run('/bin/systemctl', ['daemon-reload'], { timeout: 15000 }).then(function () {
+    if (quiet) return quietBoot(run);
+  }).then(function () {
     return run('/bin/systemctl', ['restart', 'connman.service'], { timeout: 90000 });
   });
 }
@@ -76,7 +92,7 @@ exports.create = function (probe) {
     }) : Promise.resolve();
     return delay.then(function () {
       change(on);
-      return restart();
+      return restart(on && !fromDashboard);
     }).then(function () {
       save(on);
       if (on) timer = setTimeout(probe, 20000);
@@ -84,7 +100,7 @@ exports.create = function (probe) {
     }).catch(function (err) {
       if (installed() === before) throw err;
       change(before);
-      return restart().then(function () { throw err; });
+      return restart(false).then(function () { throw err; });
     }).finally(function () { busy = false; });
   }
   return {

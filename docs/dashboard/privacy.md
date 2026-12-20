@@ -106,7 +106,9 @@ On the tested wired QNED with kernel `5.4.268-294.9.panna.2`, **Simulate
 internet access** uses a local IPv4 address without a DNS lookup or HTTP
 responder. Changing modes restarts ConnMan. The dashboard may disconnect for
 about 30 seconds. **LG check** restores the original settings. The custom
-check is unavailable on this model.
+check is unavailable on this model. On startup, simulation initializes
+AirPlay in the background and briefly mutes all toast banners for eight
+seconds while restarting networking.
 
 On TVs using the iptables responder, both alternatives still need a DNS
 answer for `lgtvonline.lge.com`.
