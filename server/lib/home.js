@@ -3089,9 +3089,14 @@ function samePort(devs, id) {
  * where the TV refuses that: both open the same page on a C2 (webOS 9.2.2).
  */
 function openAirPlay(cb) {
-  luna('airplay.service/showAirplayPage', {}, function (r) {
-    if (r && r.returnValue) return cb({ ok: true });
-    launch(AIRPLAY_APP, null, cb);
+  luna('airplay.service/getStatus', {}, function () {
+    // Let the cold service receive network and locale subscriptions first.
+    setTimeout(function () {
+      luna('airplay.service/showAirplayPage', {}, function (r) {
+        if (r && r.returnValue) return cb({ ok: true });
+        launch(AIRPLAY_APP, null, cb);
+      });
+    }, 350);
   });
 }
 

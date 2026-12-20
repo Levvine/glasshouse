@@ -1061,4 +1061,5 @@ color spaces match and no `colorSpace` is supplied.
 Run `node test/test-connman-loopback.js` to exercise the QNED fallback
 with fake files and service calls. Check enable, disable, restart failure,
 concurrent changes and preservation of LG’s original file.
-The same loopback test covers ordering the independent banner restore before muting and skipping the mute when timer creation fails.
+The test checks that starting Glasshouse leaves networking untouched.
+The input bar browser check waits for the on-demand AirPlay request.

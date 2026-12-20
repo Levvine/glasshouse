@@ -470,9 +470,9 @@ async function visitInputBarBehindHome(browser, base, problems) {
     if (afterUp !== 'HDMI 1') problems.push('Input bar: ArrowUp moved to ' + afterUp + ' instead of HDMI 1');
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
-    await page.waitForTimeout(100);
+    await page.waitForFunction(() => window.launches.some(l => l.uri === 'luna://airplay.service/showAirplayPage'), null, { timeout: 3000 });
     const launches = await page.evaluate(() => window.launches);
-    if (!launches.some(l => l.uri === 'luna://airplay.service/showAirplayPage')) problems.push('Input bar: OK on AirPlay did not call showAirplayPage');
+    if (launches.findIndex(l => l.uri === 'luna://airplay.service/getStatus') < 0) problems.push('Input bar: missing on-demand AirPlay status request');
   } finally {
     await page.close();
   }

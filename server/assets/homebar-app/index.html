@@ -131,9 +131,14 @@ img.ico{object-fit:contain}
     if (e.kind === 'lg') return launch(LG_HOME, null, cb);
     if (e.kind === 'habar') return launch('com.tvweb.habar', { glasshouse: 'habar', t: Date.now() }, cb);
     if (e.kind === 'airplay') {
-      return call('luna://airplay.service/showAirplayPage', {}, function (r) {
-        if (r && r.returnValue) return cb();
-        launch('airplay', null, cb);
+      return call('luna://airplay.service/getStatus', {}, function () {
+        // Let the cold service receive network and locale subscriptions first.
+        setTimeout(function () {
+          call('luna://airplay.service/showAirplayPage', {}, function (r) {
+            if (r && r.returnValue) return cb();
+            launch('airplay', null, cb);
+          });
+        }, 350);
       });
     }
     if (e.kind === 'tuner') return launch('com.webos.app.livetv', null, cb);

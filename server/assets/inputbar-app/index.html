@@ -227,9 +227,14 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   }
   function launchInput(d, cb) {
     if (d.kind === 'airplay') {
-      return callService('luna://airplay.service/showAirplayPage', {}, function (r) {
-        if (r && r.returnValue) return cb();
-        callService('luna://com.webos.applicationManager/launch', { id: 'airplay', params: {} }, cb);
+      return callService('luna://airplay.service/getStatus', {}, function () {
+        // Let the cold service receive network and locale subscriptions first.
+        setTimeout(function () {
+          callService('luna://airplay.service/showAirplayPage', {}, function (r) {
+            if (r && r.returnValue) return cb();
+            callService('luna://com.webos.applicationManager/launch', { id: 'airplay', params: {} }, cb);
+          });
+        }, 350);
       });
     }
     if (d.appId) {

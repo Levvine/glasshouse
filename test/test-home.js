@@ -208,6 +208,8 @@ function luna(uri, p, cb) {
     r.reason = tv.powerOnReason || 'remoteKey';
   } else if (uri === 'com.webos.applicationManager/closeByAppId') {
     tv.events.push('close ' + p.id);
+  } else if (uri === 'airplay.service/getStatus') {
+    tv.order.push('airplay status');
   } else if (uri === 'airplay.service/showAirplayPage') {
     tv.order.push('airplay page');
     if (tv.airplayPageRefused) r = { returnValue: false, errorText: 'Denied method call' };
@@ -3632,7 +3634,7 @@ step('AirPlay is on the Apps row where the TV has its app, and opens as LG\'s Ho
       assert.strictEqual(p, '/usr/palm/applications/airplay/AirPlay_Icon-115x115.png', 'the larger of its icons');
       home.open({ kind: 'app', id: 'airplay' }, function (r) {
         assert.ok(r.ok, r.error);
-        assert.deepEqual(tv.order.slice(-1), ['airplay page']);
+        assert.deepEqual(tv.order.slice(-2), ['airplay status', 'airplay page']);
         assert.deepEqual(tv.launched, [], 'not launched as an app where the page opens');
         // Where the TV refuses the page, the app is launched.
         tv.airplayPageRefused = true;
@@ -5732,7 +5734,7 @@ step('media servers, USB drives, AirPlay, Screen Share and All Inputs appear in 
             assert.deepEqual(tv.launches.pop(), { id: 'com.webos.app.photovideo', params: { requestDevice: 'RINCON_MS' } });
             home.open({ kind: 'dev', id: 'airplay' }, function (r2) {
               assert.ok(r2.ok);
-              assert.deepEqual(tv.order.slice(-1), ['airplay page']);
+              assert.deepEqual(tv.order.slice(-2), ['airplay status', 'airplay page']);
               home.open({ kind: 'dev', id: 'allinputs' }, function (r3) {
                 assert.ok(r3.ok);
                 assert.deepEqual(tv.launches.pop(), { id: 'com.webos.app.inputmgr' });

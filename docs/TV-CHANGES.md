@@ -387,21 +387,16 @@ a notice pointing to the gallery or reporting an error. **As LG has it** or
 `tvwebctl restore-keys` removes the assignment.
 ### Internet connection check
 
-On the wired QNED with kernel `5.4.268-294.9.panna.2`, the fallback saves
-`/var/lib/tvweb/connman-loopback.enabled` after a successful restart.
-It writes a copy of LG’s config to `/run/glasshouse-connman.conf` with only
-Ipv4StatusUrl changed. A volatile systemd override at
-`/run/systemd/system/connman.service.d/90-glasshouse.conf` mounts the
-copy read-only inside connman.service. Changing modes reloads systemd and
-restarts ConnMan, briefly interrupting networking. Stopping Glasshouse
-leaves the current mode in effect until reboot. Select **LG check** before
-uninstalling. For manual recovery remove the marker and fully reboot.
-At startup Glasshouse reapplies a saved selection if the override is absent.
-Before that restart it schedules notification/enable with an independent
-eight-second systemd timer, then calls notification/disable. Other toast
-banners during the Ethernet cycle can also be lost. Dashboard mode changes
-skip this step. With simulation enabled, Glasshouse calls airplay.service/getStatus
-at startup to initialize AirPlay before its first foreground launch.
+On the wired QNED with kernel `5.4.268-294.9.panna.2`, simulation stores
+a copy of LG’s configuration in `/var/lib/glasshouse-connman/main.conf`
+with only Ipv4StatusUrl changed. LG’s systemd unit reads
+`/var/systemd/system/env/connman.env` and passes the file to ConnMan via
+`EXTRA_PARAM`. This persists independently of Glasshouse. Select **LG check**
+before uninstalling or updating firmware. To recover manually, remove the
+Glasshouse-created connman.env and reboot. Changing modes in the dashboard
+restarts networking. Starting Glasshouse leaves ConnMan and banners alone.
+Glasshouse Home and the input and home bars request AirPlay status only
+when selected, then wait 350 ms for network and locale initialization.
 
 On TVs with iptables the custom and simulated checks save the mode and any chosen URL in
 `/var/lib/tvweb/local-connectivity.enabled`. Glasshouse listens on the TV's

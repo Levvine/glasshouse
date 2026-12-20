@@ -834,11 +834,6 @@ function updateLoopback(value, fromDashboard) {
     enabled = value;
     ready = value;
     cached = null;
-    // First showAirplayPage can beat the service's network and locale
-    // subscriptions. A status query starts the service without opening UI.
-    if (value && !fromDashboard && luna) {
-      luna('airplay.service/getStatus', {}, function () {});
-    }
   }).catch(function (err) {
     ready = loopback.active();
     error = 'unavailable';
