@@ -102,7 +102,14 @@ Internet connection** to choose how webOS checks connectivity.
 * **Simulate internet access** answers on the TV. Apps see an online status
   even if the router blocks the TV. This does not grant internet access.
 
-Both alternatives still need a DNS answer for `lgtvonline.lge.com`.
+On the tested wired QNED with kernel `5.4.268-294.9.panna.2`, **Simulate
+internet access** uses a local IPv4 address without a DNS lookup or HTTP
+responder. Changing modes restarts ConnMan. The dashboard may disconnect for
+about 30 seconds. **LG check** restores the original settings. The custom
+check is unavailable on this model.
+
+On TVs using the iptables responder, both alternatives still need a DNS
+answer for `lgtvonline.lge.com`.
 Use **Check now** to repeat the test. On the TV, pressing OK on
 **Connection check** activates the next mode immediately, including the
 custom site when you cycle through it. Edit the address in the web dashboard.

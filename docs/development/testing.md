@@ -1057,3 +1057,7 @@ and wrong bearer tokens are refused before reading files, malformed JSON is
 rejected, and authenticated DPG and cube replies preserve the stored bytes and
 metadata with controls disabled. `test-lutslots.js` covers refusal when multiple
 color spaces match and no `colorSpace` is supplied.
+
+Run `node test/test-connman-loopback.js` to exercise the QNED fallback
+with fake files and service calls. Check enable, disable, restart failure,
+concurrent changes and preservation of LG’s original file.

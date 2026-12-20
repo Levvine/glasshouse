@@ -300,9 +300,9 @@ async function loadLocalCheck(change) {
     const retrying=background && n.http===false;
     const time=ts=>ts ? new Date(ts).toLocaleTimeString(I18N.lang()) : '—';
     const badge=(text,cls)=>'<span class="pill '+cls+'">'+esc(text)+'</span>';
-    const online=n.state==='online' && n.http===true;
+    const online=st.loopback ? n.online===true : n.state==='online' && n.http===true;
     const local=st.enabled && st.ready && st.last && st.recent!==false && online;
-    const active=st.enabled && st.ready && online && st.last && !local;
+    const active=st.enabled && st.ready && online && (st.loopback || st.last) && !local;
     const checkFailed=custom && st.result && !st.result.ok;
     const waiting=st.enabled && !st.error && !checkFailed && !local && !active && (st.starting || retrying || st.probing);
     const unverified=st.enabled && !local && !active && !waiting && !busy;
@@ -311,7 +311,7 @@ async function loadLocalCheck(change) {
       custom && local?t('pv.customCheck.success', 'Online · custom check'):custom && active?t('pv.customCheck.active', 'Online · custom check enabled'):waiting?t('pv.connectivity.starting', 'Preparing simulation…'):unverified?t('pv.connectivity.unverified', 'Simulation not confirmed'):busy?t('pv.connectivity.checking', 'Checking…'):retrying?t('pv.connectivity.unconfirmed', 'Connection not confirmed'):active?t('pv.connectivity.active', 'Online · simulation enabled'):local?t('pv.connectivity.simulated', 'Online · simulated'):({
       online:t('pv.connectivity.online', 'Online'), ready:t('pv.connectivity.ready', 'Local network only'), offline:t('pv.connectivity.offline', 'Offline'), idle:t('pv.connectivity.idle', 'Disconnected'),
       association:t('pv.connectivity.association', 'Connecting…'), configuration:t('pv.connectivity.configuration', 'Configuring…'), disconnect:t('pv.connectivity.disconnect', 'Disconnecting…'), failure:t('pv.connectivity.failure', 'Connection error')
-    }[n.state] || t('pv.connectivity.unknown', 'No data'));
+    }[st.loopback && n.online!=null ? (online?'online':'ready') : n.state] || t('pv.connectivity.unknown', 'No data'));
     const when=st.requestedAt?t('pv.connectivity.last', 'Last manual check at {time}', {time:time(st.requestedAt)}):t('pv.connectivity.hint', 'Check the connection status reported to apps.');
     const detail=checkFailed?urlMessage(st.result):custom && st.error && !st.dnsIssue?t('pv.customCheck.unavailable', 'Check unavailable. Check your network settings.'):st.enabled && st.dnsIssue?t('pv.connectivity.dnsError', 'Unable to resolve the LG test address.'):
       st.enabled && st.error?t('pv.connectivity.error', 'Simulation unavailable. Check your network connection.'):
@@ -327,7 +327,7 @@ async function loadLocalCheck(change) {
         (busy || !st.writable?' disabled':'')+'>'+(busy?esc(t('pv.connectivity.running', 'Check in progress')):esc(t('pv.connectivity.check', 'Check now')))+'</button>')+'</div></div>';
     const info=q('local-check-info');
     const pair=(title,value)=>pvRow(esc(title),'','<span style="font-variant-numeric:tabular-nums">'+esc(value)+'</span>');
-    const diagnostics=pvRow(esc(t('pv.connectivity.manager', 'ConnMan state')),local && !custom?esc(t('pv.connectivity.local', 'Glasshouse answered locally. This result does not confirm internet access.')):'',badge(n.state?n.state.toUpperCase():t('pv.connectivity.unknown', 'No data'),n.state==='ready'?'warn':n.state==='online'?'good':'idle'))
+    const diagnostics=st.loopback?'':pvRow(esc(t('pv.connectivity.manager', 'ConnMan state')),local && !custom?esc(t('pv.connectivity.local', 'Glasshouse answered locally. This result does not confirm internet access.')):'',badge(n.state?n.state.toUpperCase():t('pv.connectivity.unknown', 'No data'),n.state==='ready'?'warn':n.state==='online'?'good':'idle'))
       +pair(t('pv.connectivity.http', 'webOS HTTP check'),busy?t('pv.connectivity.pending', 'In progress…'):retrying?t('pv.connectivity.retry', 'Retrying'):waiting?t('pv.connectivity.pending', 'In progress…'):n.http===true?t('pv.connectivity.passed', 'Passed'):n.http===false?t('pv.connectivity.failed', 'Failed'):t('pv.connectivity.unknown', 'No data'));
     const responseLabel=custom?t('pv.customCheck.https', 'HTTPS response'):
       st.enabled?t('pv.customCheck.localHttp', 'HTTP response · Glasshouse'):t('pv.customCheck.lgHttp', 'HTTP response · LG');
@@ -339,7 +339,7 @@ async function loadLocalCheck(change) {
       st.enabled?t('pv.customCheck.noLocal', 'No local response'):
       n.http===true?t('pv.customCheck.accepted', 'Accepted by webOS'):
       n.http===false?t('pv.customCheck.noAck', 'Not confirmed'):t('pv.connectivity.unknown', 'No data');
-    const extra=pair(responseLabel,responseValue);
+    const extra=st.loopback?'':pair(responseLabel,responseValue);
     refreshConnectionDetails();
     if(info._lastHtml!==diagnostics+extra) {info.innerHTML=diagnostics+extra;info._lastHtml=diagnostics+extra;}
     if(row._lastLocalHtml!==html || write) {

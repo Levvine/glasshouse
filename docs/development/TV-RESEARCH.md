@@ -5301,3 +5301,12 @@ pointer enabled and visible, the page handled 340 `wheel` events
 (`deltaY` ±53, `wheelDelta` ∓120). A notch moved the highlight on a row
 that fit the screen. The device count alone cannot establish whether
 a web app received the events.
+
+## QNED wired IPv4 check on 5.4.268-294.9.panna.2
+
+This kernel omits Netfilter. With TakeDnsIpResolutionAsOnline=true,
+changing only Ipv4StatusUrl to http://127.0.0.1:18762/ led to wired
+onInternet=yes, even with no listener. A listening socket saw no HTTP
+request. Restoring LG's URL returned onInternet=no on the isolated LAN.
+The dashboard reads the wired result from webOS. The observation does
+not establish the internal reason or confirm AirPlay, IPv6 or Wi-Fi.

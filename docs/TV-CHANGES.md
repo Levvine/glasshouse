@@ -387,7 +387,18 @@ a notice pointing to the gallery or reporting an error. **As LG has it** or
 `tvwebctl restore-keys` removes the assignment.
 ### Internet connection check
 
-The custom and simulated checks save the mode and any chosen URL in
+On the wired QNED with kernel `5.4.268-294.9.panna.2`, the fallback saves
+`/var/lib/tvweb/connman-loopback.enabled` after a successful restart.
+It writes a copy of LG’s config to `/run/glasshouse-connman.conf` with only
+Ipv4StatusUrl changed. A volatile systemd override at
+`/run/systemd/system/connman.service.d/90-glasshouse.conf` mounts the
+copy read-only inside connman.service. Changing modes reloads systemd and
+restarts ConnMan, briefly interrupting networking. Stopping Glasshouse
+leaves the current mode in effect until reboot. Select **LG check** before
+uninstalling. For manual recovery remove the marker and fully reboot.
+At startup Glasshouse reapplies a saved selection if the override is absent.
+
+On TVs with iptables the custom and simulated checks save the mode and any chosen URL in
 `/var/lib/tvweb/local-connectivity.enabled`. Glasshouse listens on the TV's
 active IPv4 address on TCP port 18762. The `GH_LG_ONLINE` iptables chain
 redirects local HTTP traffic for the LG probe addresses to that listener.

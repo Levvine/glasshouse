@@ -275,10 +275,19 @@ function answerOnline(client, id, seq) {
     }
   );
 }
-exports.supported = supported();
+var natSupported = supported();
+var loopback = null;
+if (!natSupported && typeof process !== 'undefined' && process.platform === 'linux' &&
+    typeof fs.rmSync === 'function' && typeof os.release === 'function' &&
+    os.release() === '5.4.268-294.9.panna.2') {
+  var adapter = require('./connman-loopback');
+  if (adapter.supported()) loopback = adapter.create(probe);
+}
+if (loopback) customSupported = false;
+exports.supported = natSupported || !!loopback;
 exports.customSupported = exports.supported && customSupported;
 if (exports.supported) execute = require('util').promisify(execFile);
-var enabled = exports.supported && readMode(),
+var enabled = loopback ? loopback.enabled() : natSupported && readMode(),
   ready = false,
   error = '',
   dnsIssue = false;
@@ -817,7 +826,22 @@ function run() {
     } else retry(e, dnsFailure);
   }
 }
+function updateLoopback(value, fromDashboard) {
+  if (loopback.busy()) throw Error('ConnMan restart in progress');
+  error = '';
+  startedAt = process.uptime();
+  return loopback.apply(value, fromDashboard).then(function () {
+    enabled = value;
+    ready = value;
+    cached = null;
+  }).catch(function (err) {
+    ready = loopback.active();
+    error = 'unavailable';
+    throw err;
+  });
+}
 function stop() {
+  if (loopback) return;
   if (!exports.supported) return;
   enabled = false;
   try {
@@ -829,6 +853,10 @@ function stop() {
 exports.start = function (call) {
   if (!exports.supported) return;
   luna = call;
+  if (loopback) {
+    updateLoopback(enabled, false).catch(function () { console.warn('ConnMan loopback unavailable'); });
+    return;
+  }
   process.once('exit', stop);
   if (enabled) run();
   else {
@@ -844,6 +872,11 @@ exports.set = function (value, url) {
   }
   if (!exports.supported) throw Error('Unsupported TV');
   if (url) url = checkedUrl(url);
+  if (loopback) {
+    // Reply before the network drops. Both dashboards poll pending/error.
+    updateLoopback(value, true).catch(function () { console.warn('ConnMan mode change failed'); });
+    return Promise.resolve();
+  }
   saveMode(value, url);
   enabled = value;
   error = '';
@@ -860,6 +893,7 @@ exports.set = function (value, url) {
 // The state reported by webOS can remain online long after a single probe.
 exports.status = function () {
   return {
+    loopback: !!loopback,
     enabled: enabled,
     ready: ready,
     customSupported: customSupported,
@@ -872,7 +906,7 @@ exports.status = function () {
     error: error,
     dnsIssue: dnsIssue,
     requestedAt: requestedAt,
-    pending: pending,
+    pending: pending || !!(loopback && loopback.busy()),
     starting: enabled && !error && process.uptime() - startedAt < 15
   };
 };
@@ -950,9 +984,10 @@ function webosStatus() {
       return resolve({});
     }, 2200);
     try {
-      luna('com.palm.connectionmanager/getStatus', {}, function (r) {
+      luna(loopback ? 'com.webos.service.connectionmanager/getstatus' : 'com.palm.connectionmanager/getStatus', {}, function (r) {
         clearTimeout(timeout);
         resolve({
+          online: loopback && r && r.wired ? r.wired.onInternet === 'yes' : null,
           checking: !!(r && ((r.wifi && r.wifi.checkingInternet) || (r.wired && r.wired.checkingInternet))),
           http:
             r && typeof r.isInternetHttpConnectionAvailable === 'boolean'
@@ -969,7 +1004,7 @@ function webosStatus() {
 exports.readNetwork = function () {
   if (inFlight) return inFlight;
   if (cached && Date.now() >= sampledAt && Date.now() - sampledAt < 1500) return Promise.resolve(cached);
-  inFlight = Promise.all([managerState(), webosStatus()])
+  inFlight = Promise.all([loopback ? null : managerState(), webosStatus()])
     .then(function (values) {
       var state = values[0],
         webos = values[1];
@@ -984,6 +1019,8 @@ exports.readNetwork = function () {
   return inFlight;
 };
 exports.connectionDetails = function () {
+  if (loopback && !enabled) return Promise.resolve({ dns: [], host: host, ipv4: [] });
+  if (loopback && enabled) return Promise.resolve({ dns: [], host: '127.0.0.1', ipv4: ['127.0.0.1'] });
   var details = { dns: [], host: host, ipv4: [] };
   return network()
     .then(function (service) {
